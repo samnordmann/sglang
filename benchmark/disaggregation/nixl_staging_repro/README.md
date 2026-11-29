@@ -2,6 +2,8 @@
 
 Compare two SGLang revisions on the same hardware with Qwen3-0.6B BF16. One prefill rank and the client run on machine A. Two decode ranks run on B. This companion includes the result hooks, deterministic prompts, launcher and offline validator. The [measured results](EVIDENCE.md) include both host pairs and the run with no instrumentation in the transfer worker. It contains no model weights or run logs.
 
+For the November 29 baseline, see the [HotpotQA open-loop serving replay](hotpotqa-2026-11-29/README.md) and the [2,048-token, four-request endpoint replay](endpoints-2026-11-29/README.md).
+
 ## Requirements
 
 Use two Linux hosts with one available GB200 on A and two on B, a GPU RDMA path, reachable service and collective ports, a shared writable output directory and a private tmpfs at `/dev/shm`. Run both hosts with the same SGLang Python dependencies. The reference software used Python 3.12, PyTorch 2.14.1+cu130, sglang-kernel 0.4.11, NIXL 1.5.2 and UCX 1.23.0. The UCX protocol-table check expects the zero-copy RC/DC GPU PUT log format of that version. Run on a trusted benchmark network; servers bind both service addresses. Service/bootstrap ports include 19101, 19102, 19601, 19602, 19898 and 19899; transports may open additional ports.

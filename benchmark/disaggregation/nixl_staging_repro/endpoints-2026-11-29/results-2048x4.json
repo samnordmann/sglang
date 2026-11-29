@@ -1,0 +1,514 @@
+{
+  "baseline": "972a1ae0e825f7c9ab5a43d9d4130e292502ac7e",
+  "candidate": "9364e0d15c8262a8176b16ed944e1e858cbf53d5",
+  "model": "Qwen/Qwen3-0.6B BF16",
+  "model_commit": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "model_files_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101"
+  },
+  "packages": {
+    "torch": "2.14.1+cu130",
+    "sglang-kernel": "0.4.11",
+    "nixl": "1.5.2",
+    "nixl-cu13": "1.5.2"
+  },
+  "recipe_oci_manifest_digest": "sha256:3310751d902a1ffb23995dc41e840c31e4225870464cd5d19edbb80d80f407ed",
+  "squashfs_file_sha256": "cb8aeaea352ef26d0339119bf59e74a0a178dfb4f8a5fcf927eaf2789410637e",
+  "topology": "one P1/D2 GB200 host pair; inter-node NIXL/UCX",
+  "instrumentation": "buffered prefill and decode result callbacks",
+  "payload": "2048 input tokens, 2 generated tokens, 4 simultaneous requests",
+  "staging": "enabled in both measured arms, KV packing disabled",
+  "frozen_plan_source_sha256": "21b3c31f4bc6ab5c6524201ee188525cf497aaca8575540ecc7f8c0491499628",
+  "all_cells_qualified": true,
+  "qualification_by_cell": {
+    "L64-D1": true,
+    "L64-D4": true,
+    "L2048-D1": true,
+    "L2048-D4": true
+  },
+  "cell": "L2048-D4",
+  "result": {
+    "qualified": true,
+    "checked_requests_per_arm": 104,
+    "output_checks": {
+      "timed": {
+        "rooms_with_any_mismatch": 0,
+        "rooms_differing_between_direct_references": 0
+      },
+      "serial": {
+        "rooms_with_any_mismatch": 0,
+        "rooms_differing_between_direct_references": 0
+      }
+    },
+    "orders": {
+      "AB": {
+        "per_request": {
+          "baseline": {
+            "p50": {
+              "ready_to_first_decode_us": [
+                9686.8335,
+                9763.2615
+              ],
+              "start_to_http_us": 46703.6075
+            },
+            "p95": {
+              "ready_to_first_decode_us": [
+                13571.5,
+                13617.963500000002
+              ],
+              "start_to_http_us": 56604.857
+            }
+          },
+          "candidate": {
+            "p50": {
+              "ready_to_first_decode_us": [
+                8566.6385,
+                8625.989000000001
+              ],
+              "start_to_http_us": 43871.211500000005
+            },
+            "p95": {
+              "ready_to_first_decode_us": [
+                12309.69925,
+                12358.48875
+              ],
+              "start_to_http_us": 53181.90375
+            }
+          }
+        },
+        "active_http_req_per_s": {
+          "baseline": 68.91748709991708,
+          "candidate": 73.29185353398132
+        },
+        "paired_waves": {
+          "ready_to_all_first_decode": {
+            "paired_median_delta_us": [
+              -2553.183,
+              -2458.438
+            ],
+            "median_delta_order_stat_interval_us": [
+              -2760.777,
+              -2354.499
+            ],
+            "ranks_one_based": [
+              7,
+              18
+            ],
+            "nominal_coverage": 0.9773441553115845,
+            "definitely_faster": 24,
+            "definitely_slower": 0
+          },
+          "first_start_to_last_http": {
+            "paired_median_delta_us": [
+              -3534.4115,
+              -3534.4115
+            ],
+            "median_delta_order_stat_interval_us": [
+              -3771.533,
+              -3124.873
+            ],
+            "ranks_one_based": [
+              7,
+              18
+            ],
+            "nominal_coverage": 0.9773441553115845,
+            "definitely_faster": 24,
+            "definitely_slower": 0
+          }
+        },
+        "per_wave_deltas_us": [
+          [
+            -2457.173,
+            -2362.314,
+            -2143.712
+          ],
+          [
+            -2602.36,
+            -2506.953,
+            -3458.25
+          ],
+          [
+            -2728.139,
+            -2633.701,
+            -2418.114
+          ],
+          [
+            -2484.628,
+            -2388.845,
+            -3659.019
+          ],
+          [
+            -2827.283,
+            -2731.263,
+            -2978.758
+          ],
+          [
+            -2507.723,
+            -2411.314,
+            -3671.786
+          ],
+          [
+            -2378.436,
+            -2282.939,
+            -4357.71
+          ],
+          [
+            -2420.421,
+            -2326.007,
+            -3023.783
+          ],
+          [
+            -2894.774,
+            -2801.185,
+            -3730.539
+          ],
+          [
+            -3076.12,
+            -2979.484,
+            -3210.376
+          ],
+          [
+            -2760.777,
+            -2665.654,
+            -4222.574
+          ],
+          [
+            -2756.291,
+            -2661.708,
+            -3551.37
+          ],
+          [
+            -2785.237,
+            -2690.235,
+            -3499.658
+          ],
+          [
+            -2598.643,
+            -2505.562,
+            -3569.066
+          ],
+          [
+            -2457.397,
+            -2362.756,
+            -2931.432
+          ],
+          [
+            -2355.625,
+            -2262.249,
+            -4091.726
+          ],
+          [
+            -2226.311,
+            -2131.695,
+            -3970.478
+          ],
+          [
+            -2450.174,
+            -2354.499,
+            -2681.671
+          ],
+          [
+            -2000.787,
+            -1904.347,
+            -3266.154
+          ],
+          [
+            -2663.602,
+            -2567.462,
+            -3771.533
+          ],
+          [
+            -2792.478,
+            -2696.516,
+            -3517.453
+          ],
+          [
+            -2496.853,
+            -2401.046,
+            -3772.877
+          ],
+          [
+            -4422.596,
+            -4327.334,
+            -4515.41
+          ],
+          [
+            -2184.098,
+            -2086.681,
+            -3124.873
+          ]
+        ]
+      },
+      "BA": {
+        "per_request": {
+          "baseline": {
+            "p50": {
+              "ready_to_first_decode_us": [
+                9684.768,
+                9751.7905
+              ],
+              "start_to_http_us": 46119.1155
+            },
+            "p95": {
+              "ready_to_first_decode_us": [
+                13615.478000000001,
+                13664.48525
+              ],
+              "start_to_http_us": 56225.73875
+            }
+          },
+          "candidate": {
+            "p50": {
+              "ready_to_first_decode_us": [
+                8488.68,
+                8561.4005
+              ],
+              "start_to_http_us": 44387.4995
+            },
+            "p95": {
+              "ready_to_first_decode_us": [
+                12030.514000000001,
+                12077.125
+              ],
+              "start_to_http_us": 53981.73025
+            }
+          }
+        },
+        "active_http_req_per_s": {
+          "baseline": 70.11784135158105,
+          "candidate": 72.62260583674752
+        },
+        "paired_waves": {
+          "ready_to_all_first_decode": {
+            "paired_median_delta_us": [
+              -2043.4765,
+              -1947.952
+            ],
+            "median_delta_order_stat_interval_us": [
+              -2233.599,
+              -1693.649
+            ],
+            "ranks_one_based": [
+              7,
+              18
+            ],
+            "nominal_coverage": 0.9773441553115845,
+            "definitely_faster": 24,
+            "definitely_slower": 0
+          },
+          "first_start_to_last_http": {
+            "paired_median_delta_us": [
+              -2062.207,
+              -2062.207
+            ],
+            "median_delta_order_stat_interval_us": [
+              -2526.467,
+              -1452.604
+            ],
+            "ranks_one_based": [
+              7,
+              18
+            ],
+            "nominal_coverage": 0.9773441553115845,
+            "definitely_faster": 24,
+            "definitely_slower": 0
+          }
+        },
+        "per_wave_deltas_us": [
+          [
+            -3426.665,
+            -3330.726,
+            -2906.372
+          ],
+          [
+            -1805.977,
+            -1710.11,
+            -1453.339
+          ],
+          [
+            -2059.449,
+            -1963.672,
+            -2546.274
+          ],
+          [
+            -2321.713,
+            -2224.583,
+            -2105.183
+          ],
+          [
+            -1940.992,
+            -1844.216,
+            -1999.071
+          ],
+          [
+            -2233.599,
+            -2139.935,
+            -2438.881
+          ],
+          [
+            -2679.3,
+            -2583.72,
+            -2526.467
+          ],
+          [
+            -2131.434,
+            -2034.125,
+            -461.047
+          ],
+          [
+            -2055.803,
+            -1959.148,
+            -2598.658
+          ],
+          [
+            -2120.895,
+            -2024.615,
+            -1452.604
+          ],
+          [
+            -1921.783,
+            -1827.147,
+            -1278.555
+          ],
+          [
+            -2197.23,
+            -2101.285,
+            -3199.909
+          ],
+          [
+            -1907.938,
+            -1813.595,
+            -2110.303
+          ],
+          [
+            -2446.944,
+            -2354.662,
+            -2493.058
+          ],
+          [
+            -2238.57,
+            -2144.218,
+            -3969.002
+          ],
+          [
+            -2270.788,
+            -2176.839,
+            -2099.455
+          ],
+          [
+            -2031.15,
+            -1936.756,
+            -2683.139
+          ],
+          [
+            -1491.897,
+            -1397.236,
+            -1638.941
+          ],
+          [
+            -1422.108,
+            -1328.459,
+            -943.929
+          ],
+          [
+            -1421.204,
+            -1327.047,
+            -1802.751
+          ],
+          [
+            -1790.061,
+            -1693.649,
+            -2024.959
+          ],
+          [
+            -853.68,
+            -757.074,
+            -1310.555
+          ],
+          [
+            -1551.471,
+            -1456.466,
+            -349.141
+          ],
+          [
+            -1587.178,
+            -1490.94,
+            -829.688
+          ]
+        ]
+      }
+    },
+    "compared_requests_per_timed_arm": 96,
+    "rooms_differing_from_monolithic_tp2_per_arm": {
+      "oracle-p1d2": 2,
+      "oracle-p1d2-repeat": 2,
+      "0-baseline": 2,
+      "0-patched": 2,
+      "1-patched": 2,
+      "1-baseline": 2
+    }
+  },
+  "secondary_matching_waves": {
+    "primary_cell_qualified": true,
+    "retained_waves": 24,
+    "planned_waves": 24,
+    "retained_requests": 96,
+    "orders": [
+      {
+        "arm_order": [
+          "0-baseline",
+          "0-patched"
+        ],
+        "main_p50_ms": [
+          9.6868335,
+          9.7632615
+        ],
+        "main_p95_ms": [
+          13.5715,
+          13.617963500000002
+        ],
+        "patch_p50_ms": [
+          8.5666385,
+          8.625989
+        ],
+        "patch_p95_ms": [
+          12.309699250000001,
+          12.35848875
+        ],
+        "paired_p50_ms": [
+          -1.1932790000000013,
+          -1.0481125000000002
+        ]
+      },
+      {
+        "arm_order": [
+          "1-patched",
+          "1-baseline"
+        ],
+        "main_p50_ms": [
+          9.684768,
+          9.751790499999998
+        ],
+        "main_p95_ms": [
+          13.615478000000001,
+          13.664485249999998
+        ],
+        "patch_p50_ms": [
+          8.48868,
+          8.5614005
+        ],
+        "patch_p95_ms": [
+          12.030514,
+          12.077125
+        ],
+        "paired_p50_ms": [
+          -1.3659539999999997,
+          -1.2199675000000008
+        ]
+      }
+    ]
+  }
+}
