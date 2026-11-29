@@ -52,3 +52,19 @@ python export.py "$OUT" --out "$OUT/results-2048x4.json"
 The launcher and workload helpers link to the original portable harness. The dated revision manifests and [hook installer](install_endpoints.py) identify the assessed code. The exporter checks both ranks' instrumented-source hashes against [baseline](hooks-baseline.json) and [candidate](hooks-patched.json). It recalculates the results from the raw receipts and exports relative durations and counts. Raw timestamps, room IDs, hosts, device IDs, file paths and network identifiers remain local.
 
 The primary wave interval spans the first prefill completion callback through the last request's first decode result across both decode ranks. Cross-host clock calibration provides lower and upper bounds. End-to-end HTTP is measured separately on the client. A negative candidate-minus-baseline delta means earlier completion. AB and BA retain separate distributions with 24 paired waves each. The four requests within a wave share execution and scheduling. A secondary calculation retains entire waves whose outputs match both direct controls in every timed and serial arm. This reports the retained count and absolute and paired p50 bounds; a filtered estimate does not qualify a failed primary cell. The endpoint covers SGLang's processing through the decode result; a real question-answering workload uses different inputs, generation lengths, arrival patterns and a client-visible endpoint. [HotpotQA replay](../hotpotqa-2026-11-29/README.md) · [Historical replay](../README.md).
+
+## Single-node K/V byte check
+
+The [payload oracle](gpu_payload.py) exercises the candidate's transfer worker, real NIXL/UCX WRITEs, the CHUNK_READY wire serializer/parser, and the GPU scatter into both decode caches. Run it in the same image on a single host with three visible GB200 GPUs and a checkout of the exact candidate. It uses local pipes for bootstrap and control messages.
+
+```bash
+# Inside the container, from this benchmark directory.
+export CANDIDATE_TREE=/path/to/candidate
+git -C "$CANDIDATE_TREE" rev-parse HEAD        # expected 9364e0d15c8262a8176b16ed944e1e858cbf53d5
+echo '617e904329462bb9950d77196be77c901eb2153d943c7b8b5a780c445a44a42e  gpu_payload.py' | sha256sum -c -
+CUDA_VISIBLE_DEVICES=0,1,2 PYTHONPATH="$CANDIDATE_TREE/python" python gpu_payload.py --out /tmp/gpu-payload.json
+```
+
+The oracle deliberately returns PENDING for the first successful or in-progress status observation, forcing the worker to use its second disjoint source view regardless of link speed. It checks the actual transport status is DONE immediately before forwarding each CHUNK_READY notice. It compares every packed byte, both K and V after scatter, and the untouched guard regions. The serving latency measurements above use ordinary transport status polling.
+
+The [byte-check receipt](gpu-payload-evidence.json) records one registered sender allocation with source offsets 0 and 327,680. Each peer received its expected 327,680 bytes at destination offsets 256 and 512. Both K and V matched in all four layers, the guards passed, and both notifications followed a real DONE status. Independent CPU reconstruction of each packed FP16 byte pattern reproduced both SHA256 values.

@@ -1,0 +1,38 @@
+{
+  "verified": true,
+  "topology": "one host, P1/D2, NIXL UCX, CUDA",
+  "source_registration_count": 1,
+  "source_offsets": [
+    0,
+    327680
+  ],
+  "first_completion_observation_gated": true,
+  "notifications_after_real_done": 2,
+  "script_sha256": "617e904329462bb9950d77196be77c901eb2153d943c7b8b5a780c445a44a42e",
+  "candidate_commit": "9364e0d15c8262a8176b16ed944e1e858cbf53d5",
+  "squashfs_file_sha256": "cb8aeaea352ef26d0339119bf59e74a0a178dfb4f8a5fcf927eaf2789410637e",
+  "peers": [
+    {
+      "decode_rank": 0,
+      "destination_offset": 256,
+      "compared_bytes": 327680,
+      "expected_and_actual_sha256": "7950192ab4a2ef60c2ff61fe5352d588969f01b93cd5b366dbf5510c3e1b9998",
+      "verified_planes": [
+        "K",
+        "V"
+      ],
+      "verified_layers": 4
+    },
+    {
+      "decode_rank": 1,
+      "destination_offset": 512,
+      "compared_bytes": 327680,
+      "expected_and_actual_sha256": "1a6875bbaef93685c2b1828afe3ee11c52187e57fe2db19f24af49f7bc197c8e",
+      "verified_planes": [
+        "K",
+        "V"
+      ],
+      "verified_layers": 4
+    }
+  ]
+}
