@@ -1,0 +1,73 @@
+{
+  "baseline": "2961ce13b70a3c69ce043bc63ae20ed34990e903",
+  "candidate": "d49ec5b134b675df35a13a640b0d5fe3c1a739b1",
+  "squashfs_image_sha256": "f09dbbdcd7f31faae64a454cd6ef2ae40c6c72a25377e7d3dffb392312344573",
+  "flashinfer": "0.7.5.post1",
+  "native_tests": {
+    "native_suites": 9,
+    "passed": 186,
+    "subtests_passed": 194,
+    "skipped": 0,
+    "confirmed_regressions_and_kernel_checks": [
+      "test_worker_sees_only_complete_staging_replies",
+      "test_staged_fanout_reads_each_head_from_its_own_source_until_done",
+      "test_staged_writers_stay_within_the_decode_reservation",
+      "test_staged_fanout_notifies_fast_peer_before_gathering_the_next",
+      "test_staged_fanout_progresses_across_opposite_per_peer_watermarks",
+      "test_staged_fanout_sends_last_chunk_aux_when_one_peer_has_no_pages",
+      "test_staged_fanout_rejects_invalid_peer_with_pending_reservation",
+      "test_staged_fanout_keeps_source_after_ambiguous_post",
+      "test_fanout_retains_unsettled_staging_across_rooms",
+      "test_fanout_drains_old_source_after_spare_allocation_fails",
+      "test_last_staging_chunk_waits_for_earlier_peer_before_room_success",
+      "test_gather_aligned_and_generic_paths_are_bit_exact",
+      "test_scatter_aligned_and_generic_paths_are_bit_exact"
+    ]
+  },
+  "suites": [
+    "test/registered/unit/disaggregation/test_nixl_backend_basic.py",
+    "test/registered/unit/disaggregation/test_nixl_deferred_kv_release.py",
+    "test/registered/unit/disaggregation/test_nixl_kv_packing.py",
+    "test/registered/unit/disaggregation/test_nixl_cp_kv_pack.py",
+    "test/registered/unit/disaggregation/test_head_slice_params.py",
+    "test/registered/unit/disaggregation/test_pp_prefill_release_consensus.py",
+    "test/registered/unit/disaggregation/test_prefill_complete_integration.py",
+    "test/registered/unit/disaggregation/test_disaggregation_wire.py",
+    "test/registered/kernels/ops/kvcache/test_disaggregation_staging_buffer.py"
+  ],
+  "gpu_payload": {
+    "verified": true,
+    "source_registration_count": 1,
+    "source_offsets": [
+      0,
+      327680
+    ],
+    "first_completion_observation_gated": true,
+    "notifications_after_real_done": 2,
+    "script_sha256": "617e904329462bb9950d77196be77c901eb2153d943c7b8b5a780c445a44a42e",
+    "peers": [
+      {
+        "decode_rank": 0,
+        "destination_offset": 256,
+        "compared_bytes": 327680,
+        "expected_and_actual_sha256": "7950192ab4a2ef60c2ff61fe5352d588969f01b93cd5b366dbf5510c3e1b9998",
+        "verified_layers": 4,
+        "verified_planes": [
+          "K",
+          "V"
+        ]
+      },
+      {
+        "decode_rank": 1,
+        "destination_offset": 512,
+        "compared_bytes": 327680,
+        "expected_and_actual_sha256": "1a6875bbaef93685c2b1828afe3ee11c52187e57fe2db19f24af49f7bc197c8e",
+        "verified_layers": 4,
+        "verified_planes": [
+          "K",
+          "V"
+        ]
+      }
+    ]
+  }
+}

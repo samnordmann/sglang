@@ -1,0 +1,441 @@
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/README.md b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/README.md
+index 8a1cff2..759348c 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/README.md
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/README.md
+@@ -1,5 +1,7 @@
+ # Fixed P1/D2 endpoint replay on the November 29 baseline
+
++Historical results on November 29; commands below use the November 30 sources and image. [November 30 recipe and results](../main-2026-11-30/README.md).
++
+ This synthetic test measures transfer-to-decode latency inside SGLang. Four requests each supply exactly 2,048 input tokens and request two generated tokens. The comparison uses 24 closed-loop waves per order and matches requests across two runs of the same workload. The baseline already stages KV data in NIXL buffers. The candidate can prepare a second peer's source slice while the first write is pending. Two direct P1/D2 controls and a single-host TP2 reference check generated token IDs. Both measured arms disable NIXL KV packing.
+
+ The replay uses Qwen3-0.6B BF16 on two GB200 hosts connected by NIXL/UCX, with one GPU for prefill and two for decode. Select a Linux arm64 image prepared from the OCI manifest `lmsysorg/sglang@sha256:3310751d902a1ffb23995dc41e840c31e4225870464cd5d19edbb80d80f407ed`. The SHA256 of an Enroot SquashFS file, when available for the actual run, is recorded separately. The hosts must share the output directory, expose the requested GPUs and allow peer HTTP, bootstrap and RDMA traffic.
+@@ -60,7 +62,7 @@ The [payload oracle](gpu_payload.py) exercises the candidate's transfer worker,
+ ```bash
+ # Inside the container, from this benchmark directory.
+ export CANDIDATE_TREE=/path/to/candidate
+-git -C "$CANDIDATE_TREE" rev-parse HEAD        # expected 9364e0d15c8262a8176b16ed944e1e858cbf53d5
++git -C "$CANDIDATE_TREE" rev-parse HEAD        # expected d49ec5b134b675df35a13a640b0d5fe3c1a739b1
+ echo '617e904329462bb9950d77196be77c901eb2153d943c7b8b5a780c445a44a42e  gpu_payload.py' | sha256sum -c -
+ CUDA_VISIBLE_DEVICES=0,1,2 PYTHONPATH="$CANDIDATE_TREE/python" python gpu_payload.py --out /tmp/gpu-payload.json
+ ```
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-baseline.sha256 b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-baseline.sha256
+index 86a493b..f35312a 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-baseline.sha256
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-baseline.sha256
+@@ -5,3 +5,7 @@ e650709d4898335188829fdd6e606c9eb6400b29b4dab92cd0817d899b0c932a  python/sglang/
+ f902cfd76916b3e3bbaf7822c9a787a521400c7aa0d5b36fa9c79a2702a750b9  python/sglang/srt/disaggregation/nixl/conn.py
+ f04a70d5c2b8fd317afd4d7cedcf0a36aa2b2d705391716dfdbec4cfb2100dbe  python/sglang/srt/disaggregation/nixl/transport.py
+ f4e07e940ddf1e026757813b005043bccbafbb70f90c8cb21b644b24b76a073d  python/sglang/srt/disaggregation/transport/base.py
++33d40546b1cd00591992c46b5ce7c962ce582e692dc84007c67a5fd8e23958ef  python/sglang/srt/disaggregation/prefill.py
++483d73a7f7bd8362625d91c43bc3138b8e8028ba132a19f098955b2fc6db68e1  python/sglang/srt/disaggregation/decode.py
++bebd11fd09bf10d21b4c4dec082903d1d1b8bed028df0009a8c6eee191d5cc03  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
++e08b79a6aa1d09a4b4ac732a99b036af4e45017572b55513f0099dbefcb7f548  python/pyproject.toml
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-patched.sha256 b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-patched.sha256
+index 855d1e1..b1d724a 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-patched.sha256
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/files-patched.sha256
+@@ -5,3 +5,7 @@
+ 0fcbcc12953cfe5b1add386db52c04a5e44680ecaa91efa3b60261d44efb7906  python/sglang/srt/disaggregation/nixl/conn.py
+ f04a70d5c2b8fd317afd4d7cedcf0a36aa2b2d705391716dfdbec4cfb2100dbe  python/sglang/srt/disaggregation/nixl/transport.py
+ f4e07e940ddf1e026757813b005043bccbafbb70f90c8cb21b644b24b76a073d  python/sglang/srt/disaggregation/transport/base.py
++33d40546b1cd00591992c46b5ce7c962ce582e692dc84007c67a5fd8e23958ef  python/sglang/srt/disaggregation/prefill.py
++483d73a7f7bd8362625d91c43bc3138b8e8028ba132a19f098955b2fc6db68e1  python/sglang/srt/disaggregation/decode.py
++bebd11fd09bf10d21b4c4dec082903d1d1b8bed028df0009a8c6eee191d5cc03  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
++e08b79a6aa1d09a4b4ac732a99b036af4e45017572b55513f0099dbefcb7f548  python/pyproject.toml
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-baseline.json b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-baseline.json
+index 24d4684..2526319 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-baseline.json
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-baseline.json
+@@ -1,6 +1,6 @@
+ {
+-  "disaggregation/prefill.py": "1a631686295f0ced48955b2a0c7850fd90505c02f5821b1bc37351018385dd9d",
+-  "managers/scheduler_components/batch_result_processor.py": "ff8bdcb72380e2f7e03564fd548940daed730f4d081923a6606523598fed114d",
++  "disaggregation/prefill.py": "4f9e2f693c40cb2ca4406a29b5deae84eac5e6b9e16c4dd7f7dad2aad47b5ea3",
++  "managers/scheduler_components/batch_result_processor.py": "b2fcab797e807072138de70bd19f5c8e652cd77cc04f8e7411cd7ac89dbc4e7f",
+   "disaggregation/nixl/conn.py": "f902cfd76916b3e3bbaf7822c9a787a521400c7aa0d5b36fa9c79a2702a750b9",
+   "disaggregation/common/conn.py": "776a133673d98fb100dc9e85873417ef2edb60e7d4d521daa4f01d8525e8fc7b"
+ }
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-patched.json b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-patched.json
+index 0036bf9..ae2dfdb 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-patched.json
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/hooks-patched.json
+@@ -1,6 +1,6 @@
+ {
+-  "disaggregation/prefill.py": "1a631686295f0ced48955b2a0c7850fd90505c02f5821b1bc37351018385dd9d",
+-  "managers/scheduler_components/batch_result_processor.py": "ff8bdcb72380e2f7e03564fd548940daed730f4d081923a6606523598fed114d",
++  "disaggregation/prefill.py": "4f9e2f693c40cb2ca4406a29b5deae84eac5e6b9e16c4dd7f7dad2aad47b5ea3",
++  "managers/scheduler_components/batch_result_processor.py": "b2fcab797e807072138de70bd19f5c8e652cd77cc04f8e7411cd7ac89dbc4e7f",
+   "disaggregation/nixl/conn.py": "0fcbcc12953cfe5b1add386db52c04a5e44680ecaa91efa3b60261d44efb7906",
+   "disaggregation/common/conn.py": "776a133673d98fb100dc9e85873417ef2edb60e7d4d521daa4f01d8525e8fc7b"
+ }
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py
+deleted file mode 120000
+index dbf9e0e..0000000
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py
++++ /dev/null
+@@ -1 +0,0 @@
+-../inventory.py
+\ No newline at end of file
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py
+new file mode 100644
+index 0000000..b66bbfa
+--- /dev/null
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/inventory.py
+@@ -0,0 +1,59 @@
++import hashlib
++import importlib.metadata
++import json
++import os
++import socket
++import subprocess
++import sys
++from pathlib import Path
++from devices import gpu_ids
++
++REVISION = 'c1899de289a04d12100db370d81485cdf75e47ca'
++model, rank, host_a, host_b = sys.argv[1:]
++root = Path(model)
++hostname = socket.gethostname().split('.')[0]
++# Binding the service address checks that this role executes on its designated host.
++with socket.socket() as service:
++    service.bind((socket.gethostbyname([host_a,host_b][int(rank)]), 0))
++ips = [socket.gethostbyname(host) for host in (host_a,host_b)]
++if ips[0] == ips[1] or any(ip.startswith('127.') for ip in ips):
++    raise ValueError("unusable service addresses")
++files = {}
++# HF local_dir metadata contains commit, ETag, timestamp. Validate the ETag
++# against the bytes, including the Git blob preamble for non-LFS JSON.
++for name in ('config.json','model.safetensors','tokenizer.json','tokenizer_config.json'):
++    path=root/name
++    metadata=(root/'.cache/huggingface/download'/(name+'.metadata')).read_text().splitlines()
++    revision,etag=metadata[:2]
++    if revision!=REVISION or len(etag) not in (40,64):
++        raise ValueError(f"unpinned metadata for {name}")
++    sha=hashlib.sha256()
++    obj=hashlib.sha1(f'blob {path.stat().st_size}\0'.encode()) if len(etag)==40 else sha
++    with path.open('rb') as f:
++        for block in iter(lambda:f.read(4<<20),b''):
++            sha.update(block)
++            if obj is not sha:
++                obj.update(block)
++    if obj.hexdigest()!=etag:
++        raise ValueError(f"model hash mismatch {name}")
++    files[name]=sha.hexdigest()
++cfg=json.loads((root/'config.json').read_text())
++if cfg.get('model_type')!='qwen3' or cfg.get('torch_dtype',cfg.get('dtype'))!='bfloat16' or cfg['num_key_value_heads']%2:
++    raise ValueError("expected Qwen3 BF16, TP2-shardable KV heads")
++gpus = subprocess.check_output(['nvidia-smi','--query-gpu=name,uuid','--format=csv,noheader'],text=True).splitlines()
++used = gpu_ids('prefill' if rank=='0' else 'decode')
++if any('GB200' not in gpus[idx] for idx in used):
++    raise ValueError("unexpected GPU model")
++packages = {name: importlib.metadata.version(name) for name in ('torch','sglang-kernel','flashinfer-python','flashinfer-cubin')}
++if packages['flashinfer-python'] != '0.7.5.post1':
++    raise ValueError(f"unmatched FlashInfer Python: {packages['flashinfer-python']}")
++for name in ('nixl', 'nixl-cu13', 'nixl-cu12'):
++    try:
++        packages[name] = importlib.metadata.version(name)
++    except importlib.metadata.PackageNotFoundError:
++        pass
++if not any(key.startswith('nixl') for key in packages):
++    raise ValueError("NIXL package version unavailable")
++print(json.dumps(dict(host=hostname,ip=ips[int(rank)],revision=REVISION,hashes=files,config=cfg,
++                      gpus=[gpus[idx] for idx in used],ucx={k:v for k,v in os.environ.items() if k.startswith('UCX_')},
++                      packages=packages)))
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/revisions.txt b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/revisions.txt
+index ce87c80..8d607ee 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/revisions.txt
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/revisions.txt
+@@ -1,2 +1,2 @@
+-baseline=972a1ae0e825f7c9ab5a43d9d4130e292502ac7e
+-patched=9364e0d15c8262a8176b16ed944e1e858cbf53d5
++baseline=2961ce13b70a3c69ce043bc63ae20ed34990e903
++patched=d49ec5b134b675df35a13a640b0d5fe3c1a739b1
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh
+deleted file mode 120000
+index 64834c9..0000000
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh
++++ /dev/null
+@@ -1 +0,0 @@
+-../run_host.sh
+\ No newline at end of file
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh
+new file mode 100755
+index 0000000..3452dbd
+--- /dev/null
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/run_host.sh
+@@ -0,0 +1,47 @@
++#!/usr/bin/env bash
++set -euo pipefail
++if [[ $# != 4 || ( $1 != 0 && $1 != 1 ) ]]; then
++    echo "Usage: run_host.sh ROLE(0=prefill,1=decode) HOST_A HOST_B SHARED_OUTPUT" >&2
++    exit 2
++fi
++role=$1
++host_a=$2
++host_b=$3
++out=$(realpath "$4")
++bench=$(cd "$(dirname "$0")" && pwd)
++: "${SGLANG_REPO:?path of local git repository with both source revisions}"
++: "${PATCH_REF:?the candidate commit or PR branch, fetched in SGLANG_REPO}"
++: "${MODEL:?path of the pinned Qwen3-0.6B model downloaded with hf --local-dir}"
++base_ref=${BASE_REF:-0730305dbee380a841640c50510ebe3e9e1d9302}
++test -f "$out/serving-plan.json"
++mkdir "$out/role-$role.started"
++# Build independent, clean source copies. Only the two result hooks change.
++scratch=$(mktemp -d)
++trap 'rm -rf -- "$scratch"' EXIT
++for arm in baseline patched; do
++    ref=$base_ref
++    [[ "$arm" != patched ]] || ref=$PATCH_REF
++    rev=$(git -C "$SGLANG_REPO" rev-parse --verify "${ref}^{commit}")
++    printf '%s\n' "$rev" > "$out/revision-$role-$arm.txt"
++    mkdir "$scratch/$arm"
++    git -C "$SGLANG_REPO" archive "$rev" | tar -xf - -C "$scratch/$arm"
++    (cd "$scratch/$arm" && sha256sum -c "$bench/files-$arm.sha256") > "$out/verified-$role-$arm.txt"
++    python "$bench/install_endpoints.py" "$scratch/$arm" > "$out/hooks-$role-$arm.json"
++done
++export TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=2
++export SGLANG_RUST_SERVER=0 UCX_PROTO_INFO=y UCX_LOG_LEVEL=info
++export NO_PROXY="127.0.0.1,localhost,$host_a,$host_b" no_proxy="127.0.0.1,localhost,$host_a,$host_b"
++unset UCX_LOG_FILE KV_MINIMAL_ENDPOINTS
++export CUDA_DEVICE_ORDER=PCI_BUS_ID
++python "$bench/inventory.py" "$MODEL" "$role" "$host_a" "$host_b" > "$out/node-$role.json"
++if [[ $role == 1 ]]; then
++    mapfile -t options < <(python "$bench/plan.py" oracle "$out")
++    PYTHONPATH="$scratch/baseline/python:$bench${PYTHONPATH:+:$PYTHONPATH}" python "$bench/serve_trial.py" oracle "$out/oracle" --model "$MODEL" "${options[@]}"
++    touch "$out/oracle.done"
++fi
++mapfile -t runs < <(python "$bench/plan.py" runs "$out")
++for run in "${runs[@]}"; do
++    arm=baseline
++    [[ $run != *-patched ]] || arm=patched
++    PYTHONPATH="$scratch/$arm/python:$bench${PYTHONPATH:+:$PYTHONPATH}" KV_MINIMAL_ENDPOINTS=1 python "$bench/role_minimal.py" "$role" "$bench" "$MODEL" "$out" "$run" "$host_a" "$host_b"
++done
+diff --git a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/validate.py b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/validate.py
+index 35b6277..2c4a359 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/validate.py
++++ b/benchmark/disaggregation/nixl_staging_repro/endpoints-2026-11-29/validate.py
+@@ -13,9 +13,7 @@ from plan import batches, load
+ from transport import attest
+ from endpoint_trace import limit, record
+
+-BASELINE_CONN = 'f902cfd76916b3e3bbaf7822c9a787a521400c7aa0d5b36fa9c79a2702a750b9'
+-PATCH_CONN = '0fcbcc12953cfe5b1add386db52c04a5e44680ecaa91efa3b60261d44efb7906'
+-COMMON_CONN = '776a133673d98fb100dc9e85873417ef2edb60e7d4d521daa4f01d8525e8fc7b'
++HERE = Path(__file__).resolve().parent
+ CONTROL = ('oracle-p1d2', 'oracle-p1d2-repeat')
+
+
+@@ -138,10 +136,14 @@ def summarize(root):
+          set(a['gpus']).isdisjoint(b['gpus']) and a['revision'] == b['revision'] and
+          a['hashes'] == b['hashes'] and a['config'] == b['config'], 'inventory mismatch')
+     for i in (0,1):
+-        for arm, expected_conn in [('baseline',BASELINE_CONN), ('patched',PATCH_CONN)]:
++        for arm in ('baseline', 'patched'):
+             hooks = json.loads((root/f'hooks-{i}-{arm}.json').read_text())
+-            need(hooks['disaggregation/nixl/conn.py'] == expected_conn and
+-                 hooks['disaggregation/common/conn.py'] == COMMON_CONN, 'transport source changed')
++            expected = json.loads((HERE/f'hooks-{arm}.json').read_text())
++            need(hooks == expected, 'result hook or transport source changed')
++            verified = (root/f'verified-{i}-{arm}.txt').read_text().splitlines()
++            sources = [line.split()[1] for line in (HERE/f'files-{arm}.sha256').read_text().splitlines()]
++            need(verified == [name + ': OK' for name in sources], 'runtime file hash receipt')
++    need(a['packages'] == b['packages'], 'package mismatch')
+     plan = load(root)
+     need(plan['lengths'] == [64,2048] and plan['depths'] == [1,4] and plan['repeats'] == 24
+          and plan['warmup'] == 2 and plan['prompt_workload'] == 'natural-v1','wrong trial plan')
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/README.md b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/README.md
+index 82e2749..e81825a 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/README.md
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/README.md
+@@ -1,5 +1,7 @@
+ # Fixed P1/D2 HotpotQA serving replay
+
++Historical results on November 29; commands below use the November 30 sources and image. [November 30 recipe and results](../main-2026-11-30/README.md).
++
+ Compare SGLang's staged NIXL KV transfer with and without overlapping preparation of the next peer's source slice. A direct-transfer control brackets the two staged comparisons. One GB200 hosts prefill and the HTTP client. A second machine uses two GB200s for decode. Repeat on a disjoint pair of machines with the reverse order.
+
+ The primary measurement is the per-prompt time from issuing a request to the first non-whitespace text observed in the decode SSE stream. For each matching prompt on each order, subtract baseline latency from patched latency, then take the median over **64 long prompts offered at 4 requests/s**. A negative value is earlier. [Protocol](protocol.json) · [Source revisions](revisions.json).
+@@ -47,11 +49,11 @@ Use the same GPU-enabled Linux arm64 image and package versions on both host pai
+
+ ```bash
+ git clone https://github.com/sgl-project/sglang "$REPLAY_WORK/main"
+-git -C "$REPLAY_WORK/main" checkout --detach 972a1ae0e825f7c9ab5a43d9d4130e292502ac7e
++git -C "$REPLAY_WORK/main" checkout --detach 2961ce13b70a3c69ce043bc63ae20ed34990e903
+ git -C "$REPLAY_WORK/main" fetch https://github.com/samnordmann/sglang \
+-  9364e0d15c8262a8176b16ed944e1e858cbf53d5
++  d49ec5b134b675df35a13a640b0d5fe3c1a739b1
+ git -C "$REPLAY_WORK/main" worktree add --detach "$REPLAY_WORK/patched" \
+-  9364e0d15c8262a8176b16ed944e1e858cbf53d5
++  d49ec5b134b675df35a13a640b0d5fe3c1a739b1
+
+ # Run once on the shared filesystem, in the environment using this manifest.
+ # A SquashFS launch can additionally supply SQUASHFS_FILE=/path/to/the/actual-image.sqsh.
+@@ -74,7 +76,7 @@ bash run_pair.sh 1 "$REPLAY_WORK/pair-A" prefill-a.example decode-a.example \
+   "$REPLAY_WORK/model" "$REPLAY_WORK/main" "$REPLAY_WORK/patched"
+ ```
+
+-The launcher uses Qwen3-0.6B BF16, TP1 prefill, TP2 decode, NIXL/UCX, 16-token pages, a 2,048-token prefill chunk, a 512 MiB decode staging pool and disabled prefix cache. Both staging and NIXL KV packing default to disabled at this baseline. The direct controls keep these defaults. The two staged variants explicitly enable staging. In all six arms the client submits both native prefill and streaming decode requests, with the same IDs, caps and Poisson departure schedule within a given host pair. Target rates are 4 and 12 requests/s. Pair A uses seeds 53443 and 53444. Pair B uses 53445 and 53446. The client records actual dispatch times and reads the stream through HTTP completion. [Server command](serve_arm.py) · [Client](client.py).
++The launcher uses Qwen3-0.6B BF16, TP1 prefill, TP2 decode, NIXL/UCX, 16-token pages, a 2,048-token prefill chunk, a 512 MiB decode staging pool and disabled prefix cache. Both staging and NIXL KV packing default to disabled at this baseline. The direct controls keep these defaults. The two staged variants explicitly enable staging. In all six arms the client submits both native prefill and streaming decode requests, with the same IDs, caps and Poisson departure schedule within a given host pair. This replay uses 4 requests/s and seed 53443 on pair A or 53445 on pair B. The client records actual dispatch times and reads the stream through HTTP completion. [Server command](serve_arm.py) · [Client](client.py).
+
+ ## Analysis and shareable output
+
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/analyze.py b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/analyze.py
+index fd26349..cdec4fe 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/analyze.py
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/analyze.py
+@@ -13,7 +13,7 @@ import struct
+
+ ARMS = ("0-direct", "0-baseline", "0-patched", "1-baseline", "1-patched", "1-direct")
+ TIMED_PAIRS = (("0-baseline", "0-patched"), ("1-baseline", "1-patched"))
+-RATES = (4, 12)
++RATES = (4,)
+ BLOCK_SIZE = 8
+ DRAWS = 10_000
+ BOOTSTRAP_SEED = 53443
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/client.py b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/client.py
+index 96a8a5d..696d11f 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/client.py
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/client.py
+@@ -193,7 +193,7 @@ def main():
+     ap.add_argument("--prefill-port", type=int, default=19101)
+     ap.add_argument("--decode-port", type=int, default=19102)
+     ap.add_argument("--bootstrap-port", type=int, default=19898)
+-    ap.add_argument("--rates", nargs="+", type=float, default=[4.0, 12.0])
++    ap.add_argument("--rates", nargs="+", type=float, choices=[4.0], default=[4.0])
+     ap.add_argument("--seed", type=int, default=53443)
+     ap.add_argument("--limit", type=int, default=96)
+     ap.add_argument("--serial", action="store_true", help="Run serial references instead of timed traffic")
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/compatibility.py b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/compatibility.py
+index 40c768c..93f7a83 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/compatibility.py
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/compatibility.py
+@@ -35,5 +35,7 @@ assert torch.cuda.get_device_capability(0) == (10, 0), torch.cuda.get_device_nam
+ print(json.dumps(dict(packages=versions, mismatches=mismatches, modules=modules, nixl=metadata.version('nixl'),
+                       flashinfer_cubin=metadata.version('flashinfer-cubin'), torch_cuda=torch.version.cuda,
+                       capability=torch.cuda.get_device_capability(0)), indent=2), flush=True)
++if any(metadata.version(name).split('+')[0] != '0.7.5.post1' for name in ('flashinfer-python','flashinfer-cubin','flashinfer-jit-cache','flashinfer-jit-cache-sm100a')):
++    raise RuntimeError('FlashInfer runtime and architecture wheel versions differ')
+ if critical.intersection(mismatches):
+     raise RuntimeError(f'Critical runtime spec mismatch: {critical.intersection(mismatches)}')
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-baseline.sha256 b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-baseline.sha256
+index 803014f..b76352f 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-baseline.sha256
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-baseline.sha256
+@@ -1,11 +1,11 @@
+-46ccc9016a4c2a45d6dd63471db68d0677495b2eceeea99428d78cd758e7384a  python/pyproject.toml
++e08b79a6aa1d09a4b4ac732a99b036af4e45017572b55513f0099dbefcb7f548  python/pyproject.toml
+ 776a133673d98fb100dc9e85873417ef2edb60e7d4d521daa4f01d8525e8fc7b  python/sglang/srt/disaggregation/common/conn.py
+ d7c49837dc288a348bf12d2f97fa244edc5721fd9d89649fa69ef529195628af  python/sglang/srt/disaggregation/common/staging_buffer.py
+ 206ab5f7e5d1dbe18a0283f77f6642da29ce131ba109b23ccd4b13f8b0c59417  python/sglang/srt/disaggregation/common/staging_handler.py
+ e650709d4898335188829fdd6e606c9eb6400b29b4dab92cd0817d899b0c932a  python/sglang/srt/disaggregation/common/utils.py
+-703803079e3908033c5276933999b8aef404d7a66a49a86ff74f26e9dac31291  python/sglang/srt/disaggregation/decode.py
++483d73a7f7bd8362625d91c43bc3138b8e8028ba132a19f098955b2fc6db68e1  python/sglang/srt/disaggregation/decode.py
+ f902cfd76916b3e3bbaf7822c9a787a521400c7aa0d5b36fa9c79a2702a750b9  python/sglang/srt/disaggregation/nixl/conn.py
+-3098b03ca05623e2bd81170cf4012623f2f1a08f45daae2bfda2162c3d5a01a4  python/sglang/srt/disaggregation/prefill.py
+-de1f35f9efc9a144cbdb9885aa5ae3f689264a9d31e18cdd9cabbb5e27e40c5d  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
+-4a957cb991ee3f169fc379dfe066932ba2c81502d93fb811263d352da880b650  test/registered/unit/disaggregation/test_disaggregation_wire.py
+-de0d0eb31021764e91f3b9747a5ecf444c1bf6d7a0d846ac16de8f7bc6e462e9  test/registered/unit/disaggregation/test_nixl_backend_basic.py
++f04a70d5c2b8fd317afd4d7cedcf0a36aa2b2d705391716dfdbec4cfb2100dbe  python/sglang/srt/disaggregation/nixl/transport.py
++33d40546b1cd00591992c46b5ce7c962ce582e692dc84007c67a5fd8e23958ef  python/sglang/srt/disaggregation/prefill.py
++bebd11fd09bf10d21b4c4dec082903d1d1b8bed028df0009a8c6eee191d5cc03  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
++ff7a64deb3ee1affc812df98a251f8aa1d79d22a1b9e0b48c1f98a6984f5d7f5  python/sglang/srt/runtime_context.py
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-patched.sha256 b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-patched.sha256
+index 44ddbfc..d993cba 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-patched.sha256
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/production-patched.sha256
+@@ -1,11 +1,11 @@
+-46ccc9016a4c2a45d6dd63471db68d0677495b2eceeea99428d78cd758e7384a  python/pyproject.toml
++e08b79a6aa1d09a4b4ac732a99b036af4e45017572b55513f0099dbefcb7f548  python/pyproject.toml
+ 776a133673d98fb100dc9e85873417ef2edb60e7d4d521daa4f01d8525e8fc7b  python/sglang/srt/disaggregation/common/conn.py
+ 0ded08edd41cb9b5752ba1e8669450fb338f1fa9a90721c3c30473260985419f  python/sglang/srt/disaggregation/common/staging_buffer.py
+ 1ad2ffa8d4313b7c73a64820c1222d8ec30c2d50598c1cb4f4c938d44e78d516  python/sglang/srt/disaggregation/common/staging_handler.py
+ 61ca8ef91101b96f2cdb44cdb1a83f7e353087604cad24762d044c557f8fad9d  python/sglang/srt/disaggregation/common/utils.py
+-703803079e3908033c5276933999b8aef404d7a66a49a86ff74f26e9dac31291  python/sglang/srt/disaggregation/decode.py
++483d73a7f7bd8362625d91c43bc3138b8e8028ba132a19f098955b2fc6db68e1  python/sglang/srt/disaggregation/decode.py
+ 0fcbcc12953cfe5b1add386db52c04a5e44680ecaa91efa3b60261d44efb7906  python/sglang/srt/disaggregation/nixl/conn.py
+-3098b03ca05623e2bd81170cf4012623f2f1a08f45daae2bfda2162c3d5a01a4  python/sglang/srt/disaggregation/prefill.py
+-de1f35f9efc9a144cbdb9885aa5ae3f689264a9d31e18cdd9cabbb5e27e40c5d  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
+-781590a6899bdf7a69be58f917d69bca786ccdaa9519029e94ed4b3e7097ce05  test/registered/unit/disaggregation/test_disaggregation_wire.py
+-d264a6db845311448cf0341a16e3c79d81e606c215d7a032be318cf2d7b89b99  test/registered/unit/disaggregation/test_nixl_backend_basic.py
++f04a70d5c2b8fd317afd4d7cedcf0a36aa2b2d705391716dfdbec4cfb2100dbe  python/sglang/srt/disaggregation/nixl/transport.py
++33d40546b1cd00591992c46b5ce7c962ce582e692dc84007c67a5fd8e23958ef  python/sglang/srt/disaggregation/prefill.py
++bebd11fd09bf10d21b4c4dec082903d1d1b8bed028df0009a8c6eee191d5cc03  python/sglang/srt/managers/scheduler_components/batch_result_processor.py
++ff7a64deb3ee1affc812df98a251f8aa1d79d22a1b9e0b48c1f98a6984f5d7f5  python/sglang/srt/runtime_context.py
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/protocol.json b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/protocol.json
+index a6aa6ba..40c6b12 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/protocol.json
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/protocol.json
+@@ -1,8 +1,8 @@
+ {
+   "question": "Does overlapping staged NIXL KV writes bring forward the first visible response text for new, long document questions on other fixed GB200 hosts?",
+   "comparison": {
+-    "baseline": "972a1ae0e825f7c9ab5a43d9d4130e292502ac7e",
+-    "candidate_runtime": "9364e0d15c8262a8176b16ed944e1e858cbf53d5",
++    "baseline": "2961ce13b70a3c69ce043bc63ae20ed34990e903",
++    "candidate_runtime": "d49ec5b134b675df35a13a640b0d5fe3c1a739b1",
+     "model": "Qwen/Qwen3-0.6B",
+     "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+     "layout": "One prefill GPU, two decode GPUs on another host. Two disjoint GB200 host pairs, each new relative to the preceding Dolly experiment.",
+@@ -11,8 +11,7 @@
+   "workload": {
+     "target": "96 held-out, naturally occurring document questions with their published contexts. Target 64 long (1408\u20132048 chat input tokens) and 32 shorter controls. Interleave lengths. Greedy natural EOS, bounded output. Materialized plan and corpus manifest supply actual counts and token caps.",
+     "rates_per_second": [
+-      4,
+-      12
++      4
+     ]
+   },
+   "primary": {
+@@ -21,11 +20,11 @@
+     "interpretation": "A repeatable direction requires earlier median in both orders on both host pairs. Examine uncertainty and time drift relative to the observed effect before calling the magnitude established."
+   },
+   "secondary": [
+-    "Repeat primary at 12 requests per second and on shorter inputs. Report first-content and whole-HTTP-response p50 and p95, separately by load and pair.",
++    "Compare shorter inputs. Report first content and full HTTP response p50 and p95 on each arm and host pair.",
+     "Check scheduled arrival vs actual dispatch and show sensitivity to using the scheduled clock. Report direct-control drift, errors, missing content and output lengths.",
+     "Compare generated token IDs, completions and exact-match subsets. A conditional exact-output result cannot replace the all-inputs estimate.",
+     "Sensitivity intervals resample consecutive blocks of 8 scheduled requests with replacement, keeping baseline/patch matched and selecting long IDs within blocks. Use 10000 draws with a fixed seed. Intervals condition on the measured host pair and offered traffic. Keep host pairs separate."
+   ],
+   "limits": "No elastic transitions. The client-visible first content can bundle multiple tokens. The experiment does not measure individual GPU token latency, sustained service capacity or a production SLA.",
+-  "refresh": "Exact protocol from 27 November, applied to the rebased runtime on two fresh physical pairs."
++  "refresh": "New fixed-topology measurement on two GB200 host pairs after refreshing main. One offered rate, 4 requests per second."
+ }
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/revisions.json b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/revisions.json
+index 87a1fc7..ebdee45 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/revisions.json
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/revisions.json
+@@ -1,4 +1,4 @@
+ {
+-  "baseline": "972a1ae0e825f7c9ab5a43d9d4130e292502ac7e",
+-  "candidate": "9364e0d15c8262a8176b16ed944e1e858cbf53d5"
++  "baseline": "2961ce13b70a3c69ce043bc63ae20ed34990e903",
++  "candidate": "d49ec5b134b675df35a13a640b0d5fe3c1a739b1"
+ }
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/serve_arm.py b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/serve_arm.py
+index 2cf72eb..ec21c7d 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/serve_arm.py
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/serve_arm.py
+@@ -70,7 +70,7 @@ def main():
+                 wait_for((out / "decode.ready").is_file, proc)
+                 invocation = [sys.executable, str(Path(harness) / "client.py"), "--plan", str(Path(harness) / "plan.json"),
+                               "--prefill", ip_a, "--decode", ip_b, "--out", str(out),
+-                              "--rates", "4", "12", "--seed", (Path(root) / "seed.txt").read_text().strip(), "--limit", "96"]
++                              "--rates", "4", "--seed", (Path(root) / "seed.txt").read_text().strip(), "--limit", "96"]
+                 (out / "client-cmd.json").write_text(json.dumps(invocation))
+                 with (out / "client.log").open("w") as client_log:
+                     result = subprocess.run(invocation, stdout=client_log, stderr=subprocess.STDOUT, timeout=720)
+diff --git a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/verify_runtime.py b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/verify_runtime.py
+index f9bcc4e..a3497ab 100644
+--- a/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/verify_runtime.py
++++ b/benchmark/disaggregation/nixl_staging_repro/hotpotqa-2026-11-29/verify_runtime.py
+@@ -68,7 +68,7 @@ def verify(root, harness):
+         record = json.loads((folder / "run.json").read_text())
+         check(record["seed"] == seed and record["limit"] == 96 and
+               [(p["phase"], p["planned"], p["rate"], p["errors"]) for p in record["phases"]] ==
+-              [("warmup", len(data["warmup_requests"]), 0, 0), ("measured", 96, 4, 0), ("measured", 96, 12, 0)],
++              [("warmup", len(data["warmup_requests"]), 0, 0), ("measured", 96, 4, 0)],
+               f"{arm} complete traffic")
+         for name, tp, gpus in (("prefill","1","0"), ("decode","2","1,2")):
+             info = json.loads((folder / f"{name}-cmd.json").read_text())

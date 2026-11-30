@@ -1,0 +1,100 @@
+{
+  "baseline": "2961ce13b70a3c69ce043bc63ae20ed34990e903",
+  "candidate": "d49ec5b134b675df35a13a640b0d5fe3c1a739b1",
+  "units": "microseconds",
+  "metric": "Per-request first decode on both ranks after prefill ready. Clock uncertainty bounds for matched requests, candidate minus baseline.",
+  "cells": {
+    "L64-D1": {
+      "qualified": true,
+      "paired_median_by_order": {
+        "AB": [
+          253.48800000000028,
+          353.2474999999995
+        ],
+        "BA": [
+          133.3425000000002,
+          231.42499999999973
+        ]
+      },
+      "output_checks": {
+        "timed": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        },
+        "serial": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        }
+      }
+    },
+    "L64-D4": {
+      "qualified": true,
+      "paired_median_by_order": {
+        "AB": [
+          100.51649999999972,
+          211.24499999999898
+        ],
+        "BA": [
+          67.66850000000068,
+          178.54000000000087
+        ]
+      },
+      "output_checks": {
+        "timed": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        },
+        "serial": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        }
+      }
+    },
+    "L2048-D1": {
+      "qualified": true,
+      "paired_median_by_order": {
+        "AB": [
+          -920.4489999999996,
+          -822.8554999999988
+        ],
+        "BA": [
+          -950.4385000000002,
+          -853.6999999999989
+        ]
+      },
+      "output_checks": {
+        "timed": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        },
+        "serial": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        }
+      }
+    },
+    "L2048-D4": {
+      "qualified": true,
+      "paired_median_by_order": {
+        "AB": [
+          -955.9189999999999,
+          -825.8285000000005
+        ],
+        "BA": [
+          -968.1235000000006,
+          -821.1055000000006
+        ]
+      },
+      "output_checks": {
+        "timed": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        },
+        "serial": {
+          "rooms_with_any_mismatch": 0,
+          "rooms_differing_between_direct_references": 0
+        }
+      }
+    }
+  }
+}
